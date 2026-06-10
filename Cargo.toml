@@ -1,0 +1,9 @@
+[package]
+name = "rust-tui-dashboard"
+version = "0.1.0"
+edition = "2024"
+description = "Interactive terminal dashboard built with ratatui and crossterm"
+
+[dependencies]
+ratatui = "0.30"
+crossterm = "0.29"
