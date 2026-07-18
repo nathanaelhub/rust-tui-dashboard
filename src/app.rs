@@ -191,3 +191,128 @@ fn push_capped(history: &mut Vec<u64>, value: u64) {
         history.remove(0);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crossterm::event::KeyModifiers;
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
+    }
+
+    fn click(kind: MouseEventKind, column: u16, row: u16) -> MouseEvent {
+        MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE }
+    }
+
+    #[test]
+    fn focus_cycles_between_the_two_panes() {
+        assert_eq!(Focus::Metrics.next(), Focus::Tasks);
+        assert_eq!(Focus::Tasks.next(), Focus::Metrics);
+        assert_eq!(Focus::Metrics.prev(), Focus::Tasks); // prev == next with two panes
+        assert_eq!(Focus::Metrics.next().next(), Focus::Metrics);
+    }
+
+    #[test]
+    fn tab_and_arrows_switch_focus() {
+        let mut app = App::new();
+        assert_eq!(app.focus, Focus::Metrics);
+        app.on_key(key(KeyCode::Tab));
+        assert_eq!(app.focus, Focus::Tasks);
+        app.on_key(key(KeyCode::Left));
+        assert_eq!(app.focus, Focus::Metrics);
+        app.on_key(key(KeyCode::Char('l')));
+        assert_eq!(app.focus, Focus::Tasks);
+    }
+
+    #[test]
+    fn quit_keys_stop_the_app() {
+        let mut app = App::new();
+        assert!(app.running);
+        app.on_key(key(KeyCode::Char('q')));
+        assert!(!app.running);
+
+        let mut esc = App::new();
+        esc.on_key(key(KeyCode::Esc));
+        assert!(!esc.running);
+    }
+
+    #[test]
+    fn task_navigation_only_fires_when_tasks_focused() {
+        let mut app = App::new();
+        // focus is Metrics: j must not move the task selection
+        app.on_key(key(KeyCode::Char('j')));
+        assert_eq!(app.task_state.selected(), Some(0));
+        // focus Tasks, then j/k move it
+        app.focus = Focus::Tasks;
+        app.on_key(key(KeyCode::Char('j')));
+        assert_eq!(app.task_state.selected(), Some(1));
+        app.on_key(key(KeyCode::Char('k')));
+        assert_eq!(app.task_state.selected(), Some(0));
+    }
+
+    #[test]
+    fn task_selection_wraps_around() {
+        let mut app = App::new();
+        app.focus = Focus::Tasks;
+        let n = app.tasks.len();
+        app.on_key(key(KeyCode::Up)); // up from first wraps to last
+        assert_eq!(app.task_state.selected(), Some(n - 1));
+        app.on_key(key(KeyCode::Down)); // down from last wraps to first
+        assert_eq!(app.task_state.selected(), Some(0));
+    }
+
+    #[test]
+    fn space_and_enter_toggle_the_selected_task() {
+        let mut app = App::new();
+        app.focus = Focus::Tasks;
+        let before = app.tasks[0].done;
+        app.on_key(key(KeyCode::Char(' ')));
+        assert_eq!(app.tasks[0].done, !before);
+        app.on_key(key(KeyCode::Enter));
+        assert_eq!(app.tasks[0].done, before);
+    }
+
+    #[test]
+    fn mouse_click_focuses_the_pane_under_the_cursor() {
+        let mut app = App::new();
+        app.areas.metrics = Rect::new(0, 0, 10, 10);
+        app.areas.tasks = Rect::new(10, 0, 10, 10);
+        app.on_mouse(click(MouseEventKind::Down(MouseButton::Left), 12, 3));
+        assert_eq!(app.focus, Focus::Tasks);
+        app.on_mouse(click(MouseEventKind::Down(MouseButton::Left), 3, 3));
+        assert_eq!(app.focus, Focus::Metrics);
+    }
+
+    #[test]
+    fn scroll_over_tasks_focuses_and_moves_selection() {
+        let mut app = App::new();
+        app.areas.tasks = Rect::new(0, 0, 10, 10);
+        app.on_mouse(click(MouseEventKind::ScrollDown, 3, 3));
+        assert_eq!(app.focus, Focus::Tasks);
+        assert_eq!(app.task_state.selected(), Some(1));
+    }
+
+    #[test]
+    fn tick_clamps_metrics_and_caps_history() {
+        let mut app = App::new();
+        for _ in 0..1000 {
+            app.on_tick();
+            assert!((3..=97).contains(&app.cpu_percent), "cpu out of range");
+            assert!((20..=95).contains(&app.mem_percent), "mem out of range");
+        }
+        assert_eq!(app.ticks, 1000);
+        assert!(app.cpu_history.len() <= HISTORY_LEN);
+        assert!(app.net_history.len() <= HISTORY_LEN);
+    }
+
+    #[test]
+    fn rng_is_deterministic_and_bounded() {
+        let (mut a, mut b) = (App::new(), App::new());
+        for _ in 0..50 {
+            let va = a.next_rand(100);
+            assert_eq!(va, b.next_rand(100)); // same seed -> same stream
+            assert!(va < 100);
+        }
+    }
+}
