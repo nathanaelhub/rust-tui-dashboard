@@ -3,7 +3,7 @@
 An interactive terminal dashboard built in Rust with [ratatui](https://ratatui.rs) and
 [crossterm](https://github.com/crossterm-rs/crossterm).
 
-![layout](https://img.shields.io/badge/ratatui-0.30-blue) ![crossterm](https://img.shields.io/badge/crossterm-0.29-blue)
+[![ci](https://github.com/nathanaelhub/rust-tui-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/nathanaelhub/rust-tui-dashboard/actions/workflows/ci.yml) ![layout](https://img.shields.io/badge/ratatui-0.30-blue) ![crossterm](https://img.shields.io/badge/crossterm-0.29-blue)
 
 ![demo](demo.gif)
 
@@ -25,6 +25,16 @@ An interactive terminal dashboard built in Rust with [ratatui](https://ratatui.r
 
 ```sh
 cargo run
+```
+
+## Tests
+
+The input and state logic — focus switching, task navigation, tick math, the
+RNG — is unit-tested with no terminal dependency, and CI runs build, tests, and
+clippy on every push:
+
+```sh
+cargo test
 ```
 
 ## Keys
