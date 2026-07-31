@@ -55,3 +55,7 @@ src/
 ├── app.rs    # App state, focus state machine, input + tick handlers
 └── ui.rs     # layout and widget rendering
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
