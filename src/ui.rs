@@ -6,7 +6,7 @@ use ratatui::{
     widgets::{Block, Gauge, List, ListItem, Paragraph, Sparkline},
 };
 
-use crate::app::{App, Focus};
+use crate::app::{App, Focus, format_uptime};
 
 const ACCENT: Color = Color::Cyan;
 const DIM: Color = Color::DarkGray;
@@ -33,11 +33,10 @@ pub fn render(frame: &mut Frame, app: &mut App) {
 }
 
 fn render_header(frame: &mut Frame, area: Rect, app: &App) {
-    let uptime_secs = app.ticks / 5; // 5 ticks per second at 200ms
     let title = Line::from(vec![
         Span::styled(" ⚡ Term Dashboard ", Style::new().fg(ACCENT).bold()),
         Span::styled(
-            format!("· uptime {}m {:02}s", uptime_secs / 60, uptime_secs % 60),
+            format!("· uptime {}", format_uptime(app.uptime())),
             Style::new().fg(DIM),
         ),
     ]);

@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 use ratatui::widgets::ListState;
@@ -44,6 +46,7 @@ pub struct App {
     pub running: bool,
     pub focus: Focus,
     pub ticks: u64,
+    pub started_at: Instant,
 
     // Mock system metrics, advanced by a random walk each tick.
     pub cpu_percent: u16,
@@ -77,6 +80,7 @@ impl App {
             running: true,
             focus: Focus::Metrics,
             ticks: 0,
+            started_at: Instant::now(),
             cpu_percent: 42,
             mem_percent: 61,
             cpu_history: Vec::with_capacity(HISTORY_LEN),
@@ -132,6 +136,12 @@ impl App {
         }
     }
 
+    /// Wall-clock time since start. Measured, not derived from `ticks`:
+    /// tick timing depends on how promptly the event loop wakes up.
+    pub fn uptime(&self) -> Duration {
+        self.started_at.elapsed()
+    }
+
     /// Advance the mock metrics one step (called every TICK_RATE).
     pub fn on_tick(&mut self) {
         self.ticks += 1;
@@ -182,6 +192,19 @@ impl App {
         x ^= x << 17;
         self.rng_state = x;
         x % max
+    }
+}
+
+/// "42s", "3m 07s", "2h 05m 09s" — hours appear once they're non-zero.
+pub fn format_uptime(uptime: Duration) -> String {
+    let secs = uptime.as_secs();
+    let (h, m, s) = (secs / 3600, secs / 60 % 60, secs % 60);
+    if h > 0 {
+        format!("{h}h {m:02}m {s:02}s")
+    } else if m > 0 {
+        format!("{m}m {s:02}s")
+    } else {
+        format!("{s}s")
     }
 }
 
@@ -304,6 +327,28 @@ mod tests {
         assert_eq!(app.ticks, 1000);
         assert!(app.cpu_history.len() <= HISTORY_LEN);
         assert!(app.net_history.len() <= HISTORY_LEN);
+    }
+
+    #[test]
+    fn uptime_formats_seconds_minutes_and_hours() {
+        assert_eq!(format_uptime(Duration::from_secs(0)), "0s");
+        assert_eq!(format_uptime(Duration::from_secs(59)), "59s");
+        assert_eq!(format_uptime(Duration::from_secs(60)), "1m 00s");
+        assert_eq!(format_uptime(Duration::from_secs(3599)), "59m 59s");
+        assert_eq!(format_uptime(Duration::from_secs(3600)), "1h 00m 00s");
+        assert_eq!(format_uptime(Duration::from_secs(7509)), "2h 05m 09s");
+        assert_eq!(format_uptime(Duration::from_millis(1999)), "1s"); // truncates
+    }
+
+    #[test]
+    fn uptime_is_wall_clock_not_tick_count() {
+        let mut app = App::new();
+        for _ in 0..50 {
+            app.on_tick(); // 50 ticks "= 10 s" under the old ticks/5 formula
+        }
+        assert!(app.uptime() < Duration::from_secs(1));
+        app.started_at -= Duration::from_secs(90);
+        assert_eq!(format_uptime(app.uptime()), "1m 30s");
     }
 
     #[test]

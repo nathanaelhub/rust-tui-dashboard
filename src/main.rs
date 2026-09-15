@@ -52,7 +52,15 @@ fn run(terminal: &mut Terminal<CrosstermBackend<Stdout>>, mut app: App) -> io::R
 
         if last_tick.elapsed() >= TICK_RATE {
             app.on_tick();
-            last_tick = Instant::now();
+            // Fixed-rate schedule: advance by exactly one period rather than
+            // restarting from now(), so poll()'s wake-up lateness doesn't
+            // accumulate (it made ticks run ~1.5% slow). If we fell a whole
+            // period behind (terminal suspended, laptop asleep), resync
+            // instead of firing a burst of catch-up ticks.
+            last_tick += TICK_RATE;
+            if last_tick.elapsed() >= TICK_RATE {
+                last_tick = Instant::now();
+            }
         }
     }
 
