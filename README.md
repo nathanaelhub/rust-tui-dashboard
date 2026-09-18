@@ -41,7 +41,7 @@ cargo test
 
 | Key | Action |
 | --- | --- |
-| `q` / `Esc` | Quit |
+| `q` / `Esc` / `Ctrl-C` | Quit |
 | `Tab` / `←` `→` / `h` `l` | Switch focused pane |
 | `↑` `↓` / `j` `k` | Move task selection (Tasks pane) |
 | `Space` / `Enter` | Toggle task done (Tasks pane) |

@@ -1,6 +1,8 @@
 use std::time::{Duration, Instant};
 
-use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
+use crossterm::event::{
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::layout::{Position, Rect};
 use ratatui::widgets::ListState;
 
@@ -93,6 +95,14 @@ impl App {
     }
 
     pub fn on_key(&mut self, key: KeyEvent) {
+        // Raw mode turns off the terminal's own Ctrl-C -> SIGINT handling, so
+        // Ctrl-C arrives as an ordinary key event and has to be honoured here.
+        if key.modifiers.contains(KeyModifiers::CONTROL)
+            && matches!(key.code, KeyCode::Char('c') | KeyCode::Char('C'))
+        {
+            self.running = false;
+            return;
+        }
         match key.code {
             KeyCode::Char('q') | KeyCode::Esc => self.running = false,
             KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => {
@@ -218,7 +228,6 @@ fn push_capped(history: &mut Vec<u64>, value: u64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crossterm::event::KeyModifiers;
 
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
@@ -258,6 +267,24 @@ mod tests {
         let mut esc = App::new();
         esc.on_key(key(KeyCode::Esc));
         assert!(!esc.running);
+    }
+
+    #[test]
+    fn ctrl_c_quits_but_plain_c_does_not() {
+        let mut app = App::new();
+        app.on_key(key(KeyCode::Char('c')));
+        assert!(app.running); // a plain 'c' is just a key
+
+        app.on_key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+        assert!(!app.running);
+
+        // with Caps Lock / Shift some terminals report an uppercase C
+        let mut shifted = App::new();
+        shifted.on_key(KeyEvent::new(
+            KeyCode::Char('C'),
+            KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+        ));
+        assert!(!shifted.running);
     }
 
     #[test]
