@@ -100,7 +100,10 @@ fn render_tasks(frame: &mut Frame, area: Rect, app: &mut App) {
         .iter()
         .map(|task| {
             let (marker, style) = if task.done {
-                ("[x] ", Style::new().fg(DIM).add_modifier(Modifier::CROSSED_OUT))
+                (
+                    "[x] ",
+                    Style::new().fg(DIM).add_modifier(Modifier::CROSSED_OUT),
+                )
             } else {
                 ("[ ] ", Style::new())
             };

@@ -2,7 +2,12 @@
 name = "rust-tui-dashboard"
 version = "0.1.0"
 edition = "2024"
+# ratatui 0.30 (via darling) needs 1.88; edition 2024 alone would need 1.85.
+# CI builds on exactly this version so the claim stays true.
+rust-version = "1.88"
 description = "Interactive terminal dashboard built with ratatui and crossterm"
+license = "MIT"
+repository = "https://github.com/nathanaelhub/rust-tui-dashboard"
 
 [dependencies]
 ratatui = "0.30"

@@ -1,8 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crossterm::event::{
-    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
-};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::layout::{Position, Rect};
 use ratatui::widgets::ListState;
 
@@ -66,13 +64,34 @@ pub struct App {
 impl App {
     pub fn new() -> Self {
         let tasks = vec![
-            Task { title: "Wire up CI pipeline", done: true },
-            Task { title: "Add config file loading", done: false },
-            Task { title: "Stream real system metrics", done: false },
-            Task { title: "Persist task list to disk", done: false },
-            Task { title: "Add log viewer pane", done: false },
-            Task { title: "Theme support (light/dark)", done: false },
-            Task { title: "Publish v0.1.0 release", done: false },
+            Task {
+                title: "Wire up CI pipeline",
+                done: true,
+            },
+            Task {
+                title: "Add config file loading",
+                done: false,
+            },
+            Task {
+                title: "Stream real system metrics",
+                done: false,
+            },
+            Task {
+                title: "Persist task list to disk",
+                done: false,
+            },
+            Task {
+                title: "Add log viewer pane",
+                done: false,
+            },
+            Task {
+                title: "Theme support (light/dark)",
+                done: false,
+            },
+            Task {
+                title: "Publish v0.1.0 release",
+                done: false,
+            },
         ];
 
         let mut task_state = ListState::default();
@@ -234,7 +253,12 @@ mod tests {
     }
 
     fn click(kind: MouseEventKind, column: u16, row: u16) -> MouseEvent {
-        MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE }
+        MouseEvent {
+            kind,
+            column,
+            row,
+            modifiers: KeyModifiers::NONE,
+        }
     }
 
     #[test]

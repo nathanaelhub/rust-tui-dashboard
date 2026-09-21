@@ -30,8 +30,9 @@ cargo run
 ## Tests
 
 The input and state logic — focus switching, task navigation, tick math, the
-RNG — is unit-tested with no terminal dependency, and CI runs build, tests, and
-clippy on every push:
+RNG, the uptime formatter — is unit-tested with no terminal dependency. CI runs
+`cargo fmt --check`, build, tests, and clippy on every push, plus the test suite
+on the minimum supported Rust version (**1.88**, set by ratatui 0.30):
 
 ```sh
 cargo test
